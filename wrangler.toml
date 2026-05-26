@@ -1,0 +1,19 @@
+name = "yarrow-oracle"
+main = "src/index.ts"
+compatibility_date = "2026-05-01"
+
+# Secrets (set via `wrangler secret put`):
+#   PROXY_URL   e.g. https://api.shaozqai.top/v1/chat/completions
+#   PROXY_KEY   newapi token
+#
+# KV namespace for per-device daily quota:
+#   wrangler kv:namespace create QUOTA
+# then paste the id below.
+
+[[kv_namespaces]]
+binding = "QUOTA"
+id = "93a8c8e2649047d1bbff85d5e84672f1"
+
+[vars]
+MODEL = "claude-opus-4-7"
+DAILY_LIMIT = "30"

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.shaozhengkun123/yarrow",
+  "description": "An I-Ching (周易 / Book of Changes) oracle. Cast a hexagram, look up the classical sources (杨天才 modern explanation, 朱熹 周易本义, 断易天机, 白话题解), and get a Wilhelm/Baynes-style reflection. Bilingual (en/zh). For reflection, not prediction. 30 readings/day per anonymous caller.",
+  "repository": {
+    "url": "https://github.com/shaozhengkun123/yarrow",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "remotes": [
+    {
+      "transport": {
+        "type": "streamable-http"
+      },
+      "url": "https://yarrow-oracle.shaozhengkun.workers.dev/mcp"
+    }
+  ],
+  "_meta": {
+    "io.github.shaozhengkun123/yarrow": {
+      "homepage": "https://yarrow-oracle.shaozhengkun.workers.dev",
+      "iosApp": "https://apps.apple.com/app/id6773156209",
+      "license": "MIT",
+      "tags": [
+        "iching",
+        "i-ching",
+        "divination",
+        "周易",
+        "易经",
+        "hexagram",
+        "oracle",
+        "reflection",
+        "bilingual"
+      ]
+    }
+  }
+}

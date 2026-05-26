@@ -1,0 +1,33 @@
+# Smithery deployment config
+# This server is hosted externally on Cloudflare Workers; Smithery acts as a
+# directory entry pointing to the public URL. No build / no container.
+#
+# Publish via:
+#   npx -y @smithery/cli mcp publish "https://yarrow-oracle.shaozhengkun.workers.dev/mcp" \
+#     -n "@shaozhengkun/yarrow"
+
+startCommand:
+  type: http
+  # No configSchema — the public endpoint is anonymous (30/day rate-limited).
+
+metadata:
+  name: "@shaozhengkun/yarrow"
+  displayName: "Yarrow — I-Ching Oracle"
+  description: >
+    Consult the I-Ching (Book of Changes / 周易). Cast hexagrams, look up the
+    classical sources (杨天才, 朱熹《周易本义》, 断易天机, 白话题解), and get a
+    Wilhelm/Baynes-style reflection. Bilingual (en/zh). For reflection, not
+    prediction. 30 readings per UTC day per anonymous caller.
+  homepage: "https://yarrow-oracle.shaozhengkun.workers.dev"
+  repository: "https://github.com/shaozhengkun123/yarrow"
+  license: "MIT"
+  keywords:
+    - iching
+    - i-ching
+    - 周易
+    - 易经
+    - divination
+    - hexagram
+    - oracle
+    - reflection
+    - bilingual

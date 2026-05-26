@@ -1,0 +1,42 @@
+{
+  "name": "yarrow",
+  "owner": {
+    "name": "Zhengkun Shao",
+    "url": "https://github.com/shaozhengkun123"
+  },
+  "metadata": {
+    "description": "Yarrow — consult the I-Ching (Book of Changes / 周易). Skill + MCP tools for casting hexagrams, looking up classical sources (杨天才, 朱熹, 断易天机), and generating Wilhelm/Baynes-style reflections.",
+    "version": "0.1.0",
+    "homepage": "https://yarrow-oracle.shaozhengkun.workers.dev",
+    "repository": "https://github.com/shaozhengkun123/yarrow",
+    "license": "MIT",
+    "keywords": [
+      "iching",
+      "i-ching",
+      "周易",
+      "易经",
+      "divination",
+      "hexagram",
+      "oracle",
+      "reflection"
+    ]
+  },
+  "plugins": [
+    {
+      "name": "yarrow",
+      "description": "I-Ching oracle skill + 3 MCP tools (cast_hexagram, lookup_hexagram, divine). Bilingual (en/zh). For reflection, not prediction.",
+      "source": "./",
+      "strict": false,
+      "category": "Productivity",
+      "skills": [
+        "./skills/yarrow"
+      ],
+      "mcpServers": {
+        "yarrow": {
+          "type": "http",
+          "url": "https://yarrow-oracle.shaozhengkun.workers.dev/mcp"
+        }
+      }
+    }
+  ]
+}

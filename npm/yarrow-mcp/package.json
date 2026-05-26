@@ -1,0 +1,48 @@
+{
+  "name": "@shaozhengkun/yarrow-mcp",
+  "version": "0.1.0",
+  "description": "Stdio MCP bridge to the Yarrow I-Ching oracle (https://yarrow-oracle.shaozhengkun.workers.dev/mcp). Lets Codex, Hermes, older Claude Desktop, and any stdio-only MCP client consult the I-Ching without thinking about HTTP.",
+  "bin": {
+    "yarrow-mcp": "bin/yarrow-mcp.js"
+  },
+  "files": [
+    "bin",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node bin/yarrow-mcp.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "iching",
+    "i-ching",
+    "周易",
+    "易经",
+    "divination",
+    "hexagram",
+    "oracle",
+    "stdio"
+  ],
+  "author": "Zhengkun Shao",
+  "license": "MIT",
+  "homepage": "https://github.com/shaozhengkun123/yarrow",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shaozhengkun123/yarrow.git",
+    "directory": "npm/yarrow-mcp"
+  },
+  "bugs": {
+    "url": "https://github.com/shaozhengkun123/yarrow/issues"
+  },
+  "dependencies": {
+    "mcp-remote": "^0.1.38"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
