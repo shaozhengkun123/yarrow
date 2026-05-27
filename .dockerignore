@@ -1,0 +1,5 @@
+.git
+.wrangler
+node_modules
+npm/yarrow-mcp/node_modules
+npm/yarrow-mcp/.gitignore
