@@ -15,7 +15,7 @@ For clients that only speak stdio MCP — Codex CLI, Hermes, older Claude Deskto
 `~/.codex/config.toml`:
 
 ```toml
-[mcp_servers.yarrow]
+[mcp_servers.contivo-oracle]
 command = "npx"
 args = ["-y", "@shaozhengkun/yarrow-mcp"]
 ```
@@ -27,7 +27,7 @@ args = ["-y", "@shaozhengkun/yarrow-mcp"]
 ```json
 {
   "mcpServers": {
-    "yarrow": {
+    "contivo-oracle": {
       "command": "npx",
       "args": ["-y", "@shaozhengkun/yarrow-mcp"]
     }

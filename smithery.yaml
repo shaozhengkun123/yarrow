@@ -3,7 +3,7 @@
 # directory entry pointing to the public URL. No build / no container.
 #
 # Publish via:
-#   npx -y @smithery/cli mcp publish "https://yarrow.supersubject.ai/mcp" \
+#   npx -y @smithery/cli mcp publish "https://contivo-oracle.supersubject.ai/mcp" \
 #     -n "@shaozhengkun/yarrow"
 
 startCommand:
@@ -12,7 +12,7 @@ startCommand:
 
 metadata:
   name: "@shaozhengkun/yarrow"
-  displayName: "Yarrow — Ask the I Ching. See your next step."
+  displayName: "Contivo 占卜师 · 蓍草易经与塔罗"
   description: >
     Ask the I Ching. See your next step. Cast a hexagram, read the classical
     sources (杨天才, 朱熹《周易本义》, 断易天机, 白话题解), then request an
@@ -21,7 +21,7 @@ metadata:
     divine tool remain stable for clients; oracle and divination remain search
     keywords for compatibility.
     30 readings per UTC day per anonymous caller.
-  homepage: "https://yarrow.supersubject.ai"
+  homepage: "https://contivo-oracle.supersubject.ai"
   repository: "https://github.com/shaozhengkun123/yarrow"
   license: "MIT"
   keywords:

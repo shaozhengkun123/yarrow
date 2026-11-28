@@ -4,12 +4,12 @@ export const LANDING_PAGE_HTML = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-itunes-app" content="app-id=6773156209">
-<title>Yarrow — Ask the I Ching. See your next step.</title>
+<title>Contivo Oracle — Ask the I Ching. See your next step.</title>
 <meta name="description" content="Sources first. Reflection, not prediction. Ask the I Ching, see your next step, and keep classical sources visible before any optional AI reflection.">
-<meta property="og:title" content="Yarrow — Ask the I Ching. See your next step.">
+<meta property="og:title" content="Contivo Oracle — Ask the I Ching. See your next step.">
 <meta property="og:description" content="Sources first. Reflection, not prediction. Classical sources and journal work offline; AI reflection is optional.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://yarrow.supersubject.ai/">
+<meta property="og:url" content="https://contivo-oracle.supersubject.ai/">
 <style>
   :root { color-scheme: light dark; }
   * { box-sizing: border-box; }
@@ -164,15 +164,15 @@ export const LANDING_PAGE_HTML = `<!doctype html>
 
 <header>
   <div class="glyph">䷀</div>
-  <h1>Yarrow</h1>
-  <p class="tag"><strong>Ask the I Ching. See your next step.</strong><br>Sources first. Reflection, not prediction.</p>
+  <h1>Contivo Oracle</h1>
+  <p class="tag"><strong>Contivo 占卜师 · 蓍草易经与塔罗</strong><br>Ask the I Ching. See your next step. Sources first. Reflection, not prediction.</p>
   <a class="cta" href="https://apps.apple.com/app/id6773156209">Download on the App Store</a>
 </header>
 
 <section class="try" aria-labelledby="try-title">
   <h2 id="try-title">Try a reading</h2>
   <form id="try-form">
-    <label for="try-question">Ask a real question. Yarrow will cast a hexagram, show the classical sources, and offer a reflection.</label>
+    <label for="try-question">Ask a real question. Contivo Oracle will cast a hexagram, show the classical sources, and offer a reflection.</label>
     <textarea id="try-question" name="question" maxlength="500" required placeholder="What should I pay attention to as I make this decision?"></textarea>
     <div class="try-controls">
       <select id="try-locale" name="locale" aria-label="Reading language">
@@ -217,13 +217,22 @@ export const LANDING_PAGE_HTML = `<!doctype html>
 </section>
 
 <section>
+  <h2>Copy-paste prompt (fastest way in)</h2>
+  <div class="card">
+    <p>You do not need to know what MCP is. Copy the block below, paste it into your own AI tool (Claude / Cursor / Codex / Kimi / ChatGPT / Zhipu), and it will call this service and explain the answer to you.</p>
+    <p style="margin-top:12px"><button id="copy-prompt" type="button">Copy the prompt</button></p>
+    <pre id="prompt-box"><code>loading…</code></pre>
+  </div>
+</section>
+
+<section>
   <h2>For agents (MCP)</h2>
   <div class="card">
     <p>The same source-first I-Ching reflection flow is exposed as an MCP server. Any agent can cast a hexagram, look up the sources, or request a full reflection. The <code>divine</code> tool name and oracle/divination keywords remain for client compatibility. Anonymous, 30 readings/day per device or IP.</p>
     <pre><code>{
   "mcpServers": {
-    "yarrow": {
-      "url": "https://yarrow.supersubject.ai/mcp"
+    "contivo-oracle": {
+      "url": "https://contivo-oracle.supersubject.ai/mcp"
     }
   }
 }</code></pre>
@@ -305,6 +314,32 @@ export const LANDING_PAGE_HTML = `<!doctype html>
     }
   });
 })();
+
+  (function () {
+    var box = document.getElementById("prompt-box");
+    var btn = document.getElementById("copy-prompt");
+    fetch("/prompt")
+      .then(function (r) { return r.json(); })
+      .then(function (j) { box.textContent = j.prompt; })
+      .catch(function () { box.textContent = "Fetch failed: open /prompt directly."; });
+    if (btn) {
+      btn.addEventListener("click", function () {
+        var text = box.textContent || "";
+        var done = function () {
+          btn.textContent = "Copied";
+          setTimeout(function () { btn.textContent = "Copy the prompt"; }, 1500);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, function () { btn.textContent = "Copy failed, select manually"; });
+        } else {
+          var ta = document.createElement("textarea");
+          ta.value = text; document.body.appendChild(ta); ta.select();
+          try { document.execCommand("copy"); done(); } catch (e) { btn.textContent = "Copy failed, select manually"; }
+          ta.remove();
+        }
+      });
+    }
+  })();
 </script>
 </body>
 </html>

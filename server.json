@@ -1,21 +1,24 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.shaozhengkun123/yarrow",
-  "description": "Ask the I Ching. See your next step. Sources first. Reflection, not prediction.",
+  "name": "ai.supersubject/contivo-oracle",
+  "description": "Contivo 占卜师：蓍草易经与塔罗解读服务。Sources first. Reflection, not prediction.",
   "repository": {
     "url": "https://github.com/shaozhengkun123/yarrow",
     "source": "github"
   },
-  "version": "0.1.1",
+  "version": "1.0.0",
+  "websiteUrl": "https://contivo-oracle.supersubject.ai",
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://yarrow.supersubject.ai/mcp"
+      "url": "https://contivo-oracle.supersubject.ai/mcp"
     }
   ],
   "_meta": {
-    "io.github.shaozhengkun123/yarrow": {
-      "homepage": "https://yarrow.supersubject.ai",
+    "ai.supersubject/contivo-oracle": {
+      "displayName": "Contivo 占卜师 · 蓍草易经与塔罗",
+      "homepage": "https://contivo-oracle.supersubject.ai",
+      "websiteUrl": "https://contivo-oracle.supersubject.ai",
       "iosApp": "https://apps.apple.com/app/id6773156209",
       "license": "MIT",
       "tags": [
@@ -27,7 +30,8 @@
         "hexagram",
         "oracle",
         "reflection",
-        "bilingual"
+        "bilingual",
+        "contivo"
       ]
     }
   }

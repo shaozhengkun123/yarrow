@@ -69,7 +69,7 @@ const TOOLS = [
   {
     name: "lookup_hexagram",
     description:
-      "Return the full classical sources for a hexagram by its number (1–64): judgment (卦辞), image (大象), Tuan commentary, Zhu Xi 周易本义, Yang Tian Cai modern explanation, Yarrow's separately labelled Chinese reading aid, and historical anecdote — with available Chinese and English source material.",
+      "Return the full classical sources for a hexagram by its number (1–64): judgment (卦辞), image (大象), Tuan commentary, Zhu Xi 周易本义, Yang Tian Cai modern explanation, Contivo Oracle's separately labelled Chinese reading aid, and historical anecdote — with available Chinese and English source material.",
     inputSchema: {
       type: "object",
       properties: {
@@ -682,8 +682,8 @@ export async function handleMcp(req: Request, env: McpEnv, ctx?: ExecutionContex
     trackUsage(env, ctx, { source, action: "mcp_probe" });
     return withCors(
       Response.json({
-        name: "yarrow",
-        version: "0.1.0",
+        name: "contivo-oracle",
+        version: "1.0.0",
         protocol: PROTOCOL_VERSION,
         description: "Choose one lens — the I Ching or one upright Waite-Smith Major Arcana card — or use Two Lenses to view the same question independently through both. Named sources stay separate. Sources first. Reflection, not prediction or confirmation. The yarrow-oracle endpoint, divine tool, and oracle/divination discovery terms remain stable for compatibility.",
         tools: TOOLS.map((t) => ({ name: t.name, description: t.description })),
@@ -718,7 +718,7 @@ export async function handleMcp(req: Request, env: McpEnv, ctx?: ExecutionContex
           rpcResult(body.id, {
             protocolVersion: PROTOCOL_VERSION,
             capabilities: { tools: {} },
-            serverInfo: { name: "yarrow", version: "0.1.0" },
+            serverInfo: { name: "contivo-oracle", version: "1.0.0" },
           }),
         );
 

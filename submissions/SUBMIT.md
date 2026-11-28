@@ -23,7 +23,7 @@ gh auth login                                  # 浏览器选 GitHub.com → HTT
 gh repo create shaozhengkun123/yarrow --public --source=. --push \
   --description "Ask the I Ching. See your next step. Source-first I-Ching app + public MCP. Reflection, not prediction."
 gh repo edit shaozhengkun123/yarrow \
-  --homepage "https://yarrow.supersubject.ai" \
+  --homepage "https://contivo-oracle.supersubject.ai" \
   --add-topic mcp --add-topic iching --add-topic divination \
   --add-topic claude --add-topic codex --add-topic agent-skills
 ```
@@ -77,7 +77,7 @@ Worker 已挂 `/.well-known/mcp/server-card.json`，Smithery 扫描不会被 Bot
 
 ```bash
 npx -y @smithery/cli mcp publish \
-  "https://yarrow.supersubject.ai/mcp" \
+  "https://contivo-oracle.supersubject.ai/mcp" \
   -n "@shaozhengkun/yarrow"
 ```
 
@@ -130,7 +130,7 @@ curl -s 'https://registry.modelcontextprotocol.io/v0/servers?search=yarrow' | jq
 curl -s -o /dev/null -w "%{http_code}\n" https://smithery.ai/server/@shaozhengkun/yarrow
 
 # 5. 落地页可访问
-curl -sI https://yarrow.supersubject.ai | head -1
+curl -sI https://contivo-oracle.supersubject.ai | head -1
 ```
 
 5 个 200 表示全套贯通。

@@ -1,10 +1,10 @@
-# Yarrow — Ask the I Ching. See your next step.
+# Contivo 占卜师 · Contivo Oracle
 
 [![App Store](https://img.shields.io/badge/App%20Store-iOS-black?logo=apple)](https://apps.apple.com/app/id6773156209)
-[![MCP](https://img.shields.io/badge/MCP-2025--03--26-blueviolet)](https://yarrow.supersubject.ai/mcp)
+[![MCP](https://img.shields.io/badge/MCP-2025--03--26-blueviolet)](https://contivo-oracle.supersubject.ai/mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Yarrow is a source-first I-Ching (*Book of Changes* / 周易 / 易经) reflection service. Cast a hexagram, read the classical sources, and then use an optional reflection grounded in those sources. The offline-first iOS app and public Worker/MCP backend share that same path.
+Contivo 占卜师 is a source-first I-Ching (*Book of Changes* / 周易 / 易经) reflection service. Cast a hexagram, read the classical sources, and then use an optional reflection grounded in those sources. The offline-first iOS app and public Worker/MCP backend share that same path.
 
 > **Sources first. Reflection, not prediction.**
 
@@ -12,7 +12,7 @@ The public endpoint keeps the `yarrow-oracle` name and the `divine` tool for exi
 
 ## Project map
 
-This repository is the Worker/MCP/backend part of the broader local Yarrow product.
+This repository is the Worker/MCP/backend part of the broader local Yarrow product (iOS app keeps the Yarrow name).
 The cross-platform project map lives at `/Users/szk/Projects/Playground/YARROW_PROJECT.md`.
 
 ## What's in this repo
@@ -53,7 +53,7 @@ claude plugin install yarrow
 ```json
 {
   "mcpServers": {
-    "yarrow": { "url": "https://yarrow.supersubject.ai/mcp" }
+    "contivo-oracle": { "url": "https://contivo-oracle.supersubject.ai/mcp" }
   }
 }
 ```
@@ -69,7 +69,7 @@ Or pin it in your client's config — see [INTEGRATIONS.md](INTEGRATIONS.md) for
 **Anyone with `curl`** —
 
 ```bash
-curl -s -X POST https://yarrow.supersubject.ai/mcp \
+curl -s -X POST https://contivo-oracle.supersubject.ai/mcp \
   -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{
     "name":"divine",

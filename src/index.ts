@@ -12,6 +12,9 @@
 
 import { handleMcp } from "./mcp";
 import { handleServerCard } from "./server_card";
+import { LANDING_PAGE_HTML } from "./landing";
+import { ORACLE_PROMPT } from "./prompt";
+import { PRIVACY_HTML, TERMS_HTML } from "./legal";
 import { hexagramByNum } from "./hexagram";
 import { handleFeedbackRequest } from "./feedback";
 import {
@@ -281,7 +284,7 @@ function syntheticDivineBody(): DivineBody {
 
   return {
     device_id: "yarrow_worker_health",
-    question: "健康检查：请确认 Yarrow 占卜解读链路可用，并保持回应简短。",
+    question: "健康检查：请确认 Contivo 占卜师解读链路可用，并保持回应简短。",
     hexagram,
     moving_yao: 1,
     bian_num: changing?.num,
@@ -425,6 +428,22 @@ export default {
     }
     if (url.pathname === "/api/entry") return handleEntryRequest(req, env, ctx);
     if (url.pathname === "/api/health/divine") return handleHealthDivineRequest(req, env, ctx);
+    if (url.pathname === "/prompt") {
+      return new Response(JSON.stringify({ key: "oracle", prompt: ORACLE_PROMPT }, null, 2), {
+        headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=600" },
+      });
+    }
+    if (req.method === "GET" && url.pathname === "/privacy") {
+      return new Response(PRIVACY_HTML, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
+    }
+    if (req.method === "GET" && url.pathname === "/terms") {
+      return new Response(TERMS_HTML, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
+    }
+    if (req.method === "GET" && (url.pathname === "/install" || url.pathname === "/landing")) {
+      return new Response(LANDING_PAGE_HTML, {
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" },
+      });
+    }
     if (url.pathname === "/mcp") return handleMcp(req, env, ctx);
     if (url.pathname === "/.well-known/mcp/server-card.json") {
       trackUsage(env, ctx, {

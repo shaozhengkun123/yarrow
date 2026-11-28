@@ -5,7 +5,7 @@
 公共端点（HTTP MCP，JSON-RPC 2.0，protocol `2025-03-26`）：
 
 ```
-https://yarrow.supersubject.ai/mcp
+https://contivo-oracle.supersubject.ai/mcp
 ```
 
 工具：
@@ -36,9 +36,9 @@ CORS 全开，匿名走 `device_id` 或对端 IP 计额度。
 `~/.claude.json` 的 `mcpServers` 节点加：
 
 ```json
-"yarrow": {
+"contivo-oracle": {
   "type": "http",
-  "url": "https://yarrow.supersubject.ai/mcp"
+  "url": "https://contivo-oracle.supersubject.ai/mcp"
 }
 ```
 
@@ -51,8 +51,8 @@ CORS 全开，匿名走 `device_id` 或对端 IP 计额度。
 ```json
 {
   "mcpServers": {
-    "yarrow": {
-      "url": "https://yarrow.supersubject.ai/mcp"
+    "contivo-oracle": {
+      "url": "https://contivo-oracle.supersubject.ai/mcp"
     }
   }
 }
@@ -63,9 +63,9 @@ CORS 全开，匿名走 `device_id` 或对端 IP 计额度。
 ```json
 {
   "mcpServers": {
-    "yarrow": {
+    "contivo-oracle": {
       "command": "npx",
-      "args": ["-y", "mcp-remote", "https://yarrow.supersubject.ai/mcp"]
+      "args": ["-y", "mcp-remote", "https://contivo-oracle.supersubject.ai/mcp"]
     }
   }
 }
@@ -78,9 +78,9 @@ CORS 全开，匿名走 `device_id` 或对端 IP 计额度。
 `~/.codex/config.toml` 追加：
 
 ```toml
-[mcp_servers.yarrow]
+[mcp_servers.contivo-oracle]
 command = "/opt/homebrew/bin/npx"
-args = ["-y", "mcp-remote", "https://yarrow.supersubject.ai/mcp"]
+args = ["-y", "mcp-remote", "https://contivo-oracle.supersubject.ai/mcp"]
 ```
 
 下一次 `codex` 启动即可见到 `yarrow.cast_hexagram` 等四个工具。
@@ -96,7 +96,7 @@ mcp_servers:
     args:
       - -y
       - mcp-remote
-      - https://yarrow.supersubject.ai/mcp
+      - https://contivo-oracle.supersubject.ai/mcp
     tools:
       prompts: false
       resources: false
@@ -142,7 +142,7 @@ OpenClaw 现在在 `.archive/openclaw`（2026-05-09 归档），`.openclaw.pre-m
 任何客户端连完后，跑一次：
 
 ```bash
-curl -s -X POST https://yarrow.supersubject.ai/mcp \
+curl -s -X POST https://contivo-oracle.supersubject.ai/mcp \
   -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | jq '.result.tools[].name'
 ```
@@ -158,7 +158,7 @@ curl -s -X POST https://yarrow.supersubject.ai/mcp \
 跑一卦验通路：
 
 ```bash
-curl -s -X POST https://yarrow.supersubject.ai/mcp \
+curl -s -X POST https://contivo-oracle.supersubject.ai/mcp \
   -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"cast_hexagram","arguments":{"method":"coins","seed":"hello"}}}' \
   | jq '.result.content[0].text' -r | jq '.hexagram.num, .hexagram.name'

@@ -9,8 +9,8 @@
  */
 export const SERVER_CARD = {
   serverInfo: {
-    name: "Yarrow — Ask the I Ching. See your next step.",
-    version: "0.1.0",
+    name: "Contivo 占卜师 · 蓍草易经与塔罗",
+    version: "1.0.0",
   },
   authentication: {
     required: false,

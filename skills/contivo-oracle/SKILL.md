@@ -1,26 +1,26 @@
 ---
-name: yarrow
-description: Ask the I Ching. See your next step. Source-first Yarrow skill for casting a hexagram, reading the classical Book of Changes / 周易 / 易经 sources, and offering an optional reflection grounded in those sources. Use when the user asks to "起卦", "占卜", "ask the I-Ching", "consult the oracle", "throw the coins", "卜一卦", or uses the compatibility terms oracle, divination, or divine. Sources first. Reflection, not prediction.
-version: 0.1.0
+name: contivo-oracle
+description: Ask the I Ching. See your next step. Source-first Contivo 占卜师 skill for casting a hexagram, reading the classical Book of Changes / 周易 / 易经 sources, and offering an optional reflection grounded in those sources. Use when the user asks to "起卦", "占卜", "ask the I-Ching", "consult the oracle", "throw the coins", "卜一卦", or uses the compatibility terms oracle, divination, or divine. Sources first. Reflection, not prediction.
+version: 1.0.0
 metadata:
-  homepage: https://yarrow.supersubject.ai
+  homepage: https://contivo-oracle.supersubject.ai
   app: https://apps.apple.com/app/id6773156209
 ---
 
-# Yarrow — Ask the I Ching. See your next step.
+# Contivo 占卜师 · Contivo Oracle
 
 The user has cast (or wants to cast) a hexagram. Show the classical sources first, then deliver a thoughtful reflection in the tradition of Wilhelm/Baynes and Jung's foreword to the Book of Changes. Never claim to predict the future; frame the reading as a mirror for the consultant's situation.
 
 ## How to use
 
-### Preferred path: Yarrow MCP
+### Preferred path: Contivo 占卜师 MCP
 
-If the `yarrow` MCP server is connected (tools `mcp__yarrow__cast_hexagram`, `mcp__yarrow__lookup_hexagram`, `mcp__yarrow__divine`), use it. The `divine` tool gives a complete reading in one call.
+If the `contivo-oracle` MCP server is connected (tools `mcp__contivo-oracle__cast_hexagram`, `mcp__contivo-oracle__lookup_hexagram`, `mcp__contivo-oracle__divine`), use it. The `divine` tool gives a complete reading in one call.
 
 **For most consultations** — one tool call is enough:
 
 ```
-mcp__yarrow__divine({
+mcp__contivo-oracle__divine({
   question: "<the user's question, verbatim>",
   locale: "en" | "zh",   // match the user's language
   method: "coins"        // default; use "yarrow" only if the user asks
@@ -38,8 +38,8 @@ End with: `_Sources first. Cast with three coins. Reflection, not prediction._`
 **For follow-up exploration** — when the user wants to dig into the structure or a specific line:
 
 ```
-mcp__yarrow__lookup_hexagram({ number: <1-64>, locale: "both" })
-mcp__yarrow__cast_hexagram({ method: "coins", seed: "<stable-id>" })  // when reproducibility matters
+mcp__contivo-oracle__lookup_hexagram({ number: <1-64>, locale: "both" })
+mcp__contivo-oracle__cast_hexagram({ method: "coins", seed: "<stable-id>" })  // when reproducibility matters
 ```
 
 Quota is 30 readings/day per anonymous caller. If `divine` errors with `daily_limit reached`, tell the user, suggest casting + lookup manually (no LLM cost), and offer to download the iOS app for unlimited offline reference: https://apps.apple.com/app/id6773156209
@@ -49,7 +49,7 @@ Quota is 30 readings/day per anonymous caller. If `divine` errors with `daily_li
 If the MCP tools are not available, fall back to the public HTTP API directly via `curl` / Bash:
 
 ```bash
-curl -s -X POST https://yarrow.supersubject.ai/mcp \
+curl -s -X POST https://contivo-oracle.supersubject.ai/mcp \
   -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"divine","arguments":{"question":"<question>","locale":"en"}}}'
 ```

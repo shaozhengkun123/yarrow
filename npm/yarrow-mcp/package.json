@@ -1,7 +1,7 @@
 {
   "name": "@shaozhengkun/yarrow-mcp",
   "version": "0.1.0",
-  "description": "Ask the I Ching. See your next step. Stdio MCP bridge to Yarrow's source-first reflection server (https://yarrow.supersubject.ai/mcp). Sources first. Reflection, not prediction. Oracle and divination remain compatibility keywords.",
+  "description": "Ask the I Ching. See your next step. Stdio MCP bridge to Yarrow's source-first reflection server (https://contivo-oracle.supersubject.ai/mcp). Sources first. Reflection, not prediction. Oracle and divination remain compatibility keywords.",
   "bin": {
     "yarrow-mcp": "bin/yarrow-mcp.js"
   },

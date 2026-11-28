@@ -6,7 +6,7 @@ Adding **Yarrow** to the list:
 
 ## Quick facts
 
-- **Endpoint**: `https://yarrow.supersubject.ai/mcp` (streamable HTTP MCP)
+- **Endpoint**: `https://contivo-oracle.supersubject.ai/mcp` (streamable HTTP MCP)
 - **Tools**: `cast_hexagram`, `lookup_hexagram`, `lookup_yilin`, `divine`
 - **Quota**: 30 readings/day per anonymous caller (device_id or IP)
 - **Auth**: none required
@@ -22,7 +22,7 @@ It also ships as a Claude Code / Codex plugin via this repo's `.claude-plugin/ma
 ## Test
 
 ```bash
-curl -s -X POST https://yarrow.supersubject.ai/mcp \
+curl -s -X POST https://contivo-oracle.supersubject.ai/mcp \
   -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | jq '.result.tools[].name'
 ```
