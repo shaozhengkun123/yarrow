@@ -4,6 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "npm run typecheck && npm run test:usage && npm run test:feedback && npm run test:reflection && npm run test:tarot-reading && npm run test:two-lenses",
+    "typecheck": "tsc --noEmit",
+    "test:usage": "node --test tests/usage_policy.test.mjs",
+    "test:feedback": "node --test tests/feedback.test.mjs",
+    "test:reflection": "node --test --test-concurrency=1 tests/reflection.test.mjs",
+    "test:tarot-reading": "node --test --test-concurrency=1 tests/tarot_reflection.test.mjs",
+    "test:two-lenses": "node --test --test-concurrency=1 tests/two_lenses.test.mjs",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "tail": "wrangler tail",

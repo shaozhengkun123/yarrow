@@ -1,6 +1,10 @@
 # @shaozhengkun/yarrow-mcp
 
-Stdio MCP bridge to the [Yarrow I-Ching oracle](https://github.com/shaozhengkun123/yarrow).
+**Ask the I Ching. See your next step.**
+
+This package is the stdio MCP bridge to the [Yarrow I-Ching service](https://github.com/shaozhengkun123/yarrow). It connects compatible clients to the stable `yarrow-oracle` endpoint: cast a hexagram, read the classical sources, then request an optional reflection grounded in those sources.
+
+**Sources first. Reflection, not prediction.** The `divine` tool and the `oracle` / `divination` terms remain available for client and search compatibility.
 
 For clients that only speak stdio MCP — Codex CLI, Hermes, older Claude Desktop, custom agents — this package wraps `mcp-remote` and pins it to the public Yarrow HTTP MCP endpoint so you don't need to remember the URL or the flags.
 
@@ -57,7 +61,8 @@ Speaks stdio MCP on stdin/stdout; useful for piping into a custom client.
 
 - `cast_hexagram` — cast a hexagram (coins / yarrow stalks / random), seedable.
 - `lookup_hexagram` — fetch a hexagram's classical commentary (杨天才 / 朱熹 / 断易天机 / 白话).
-- `divine` — one-shot Wilhelm/Baynes-style reading. 30/day per anonymous caller.
+- `lookup_yilin` — fetch the 焦氏易林 verse for a primary/changing hexagram pair; local source lookup, no AI call.
+- `divine` — source-first consultation: cast, read the classical sources, then receive an optional Wilhelm/Baynes-style reflection. 30/day per anonymous caller.
 
 ## Self-host
 

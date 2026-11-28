@@ -1,15 +1,18 @@
-# 把 Yarrow 接到主流 Agent 平台
+# Yarrow — Ask the I Ching. See your next step.
+
+**Sources first. Reflection, not prediction.** 以下配置把 Yarrow 的 source-first I-Ching reflection 服务接到主流 Agent 平台；`yarrow-oracle` 端点、`divine` 工具以及 oracle / divination 搜索词继续保留兼容性。
 
 公共端点（HTTP MCP，JSON-RPC 2.0，protocol `2025-03-26`）：
 
 ```
-https://yarrow-oracle.shaozhengkun.workers.dev/mcp
+https://yarrow.supersubject.ai/mcp
 ```
 
 工具：
 - `cast_hexagram` — 起卦（硬币 / 揲蓍 / 随机），返回主卦 + 动爻 + 变卦
 - `lookup_hexagram` — 按卦号取古籍原文（杨天才 / 朱熹 / 断易天机 / 白话题解）
-- `divine` — 一次性出 Wilhelm/Baynes 风格完整解卦（限 30 次/天/匿名 ID）
+- `lookup_yilin` — 按主卦与变卦取本地《焦氏易林》来源，不调用 AI
+- `divine` — 先显示古典来源，再给出基于来源的 Wilhelm/Baynes 风格反思（限 30 次/天/匿名 ID；不作预测）
 
 CORS 全开，匿名走 `device_id` 或对端 IP 计额度。
 
@@ -35,7 +38,7 @@ CORS 全开，匿名走 `device_id` 或对端 IP 计额度。
 ```json
 "yarrow": {
   "type": "http",
-  "url": "https://yarrow-oracle.shaozhengkun.workers.dev/mcp"
+  "url": "https://yarrow.supersubject.ai/mcp"
 }
 ```
 
@@ -49,7 +52,7 @@ CORS 全开，匿名走 `device_id` 或对端 IP 计额度。
 {
   "mcpServers": {
     "yarrow": {
-      "url": "https://yarrow-oracle.shaozhengkun.workers.dev/mcp"
+      "url": "https://yarrow.supersubject.ai/mcp"
     }
   }
 }
@@ -62,7 +65,7 @@ CORS 全开，匿名走 `device_id` 或对端 IP 计额度。
   "mcpServers": {
     "yarrow": {
       "command": "npx",
-      "args": ["-y", "mcp-remote", "https://yarrow-oracle.shaozhengkun.workers.dev/mcp"]
+      "args": ["-y", "mcp-remote", "https://yarrow.supersubject.ai/mcp"]
     }
   }
 }
@@ -77,10 +80,10 @@ CORS 全开，匿名走 `device_id` 或对端 IP 计额度。
 ```toml
 [mcp_servers.yarrow]
 command = "/opt/homebrew/bin/npx"
-args = ["-y", "mcp-remote", "https://yarrow-oracle.shaozhengkun.workers.dev/mcp"]
+args = ["-y", "mcp-remote", "https://yarrow.supersubject.ai/mcp"]
 ```
 
-下一次 `codex` 启动即可见到 `yarrow.cast_hexagram` 等三个工具。
+下一次 `codex` 启动即可见到 `yarrow.cast_hexagram` 等四个工具。
 
 ## 4) Hermes（按 agent 选择性挂载）
 
@@ -93,7 +96,7 @@ mcp_servers:
     args:
       - -y
       - mcp-remote
-      - https://yarrow-oracle.shaozhengkun.workers.dev/mcp
+      - https://yarrow.supersubject.ai/mcp
     tools:
       prompts: false
       resources: false
@@ -139,7 +142,7 @@ OpenClaw 现在在 `.archive/openclaw`（2026-05-09 归档），`.openclaw.pre-m
 任何客户端连完后，跑一次：
 
 ```bash
-curl -s -X POST https://yarrow-oracle.shaozhengkun.workers.dev/mcp \
+curl -s -X POST https://yarrow.supersubject.ai/mcp \
   -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | jq '.result.tools[].name'
 ```
@@ -148,13 +151,14 @@ curl -s -X POST https://yarrow-oracle.shaozhengkun.workers.dev/mcp \
 ```
 "cast_hexagram"
 "lookup_hexagram"
+"lookup_yilin"
 "divine"
 ```
 
 跑一卦验通路：
 
 ```bash
-curl -s -X POST https://yarrow-oracle.shaozhengkun.workers.dev/mcp \
+curl -s -X POST https://yarrow.supersubject.ai/mcp \
   -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"cast_hexagram","arguments":{"method":"coins","seed":"hello"}}}' \
   | jq '.result.content[0].text' -r | jq '.hexagram.num, .hexagram.name'

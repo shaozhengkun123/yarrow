@@ -4,8 +4,8 @@ export interface Hexagram {
   num: number;
   name: string;
   unicode: string;
-  upper: { name: string; symbol: string; nature: string; element: string };
-  lower: { name: string; symbol: string; nature: string; element: string };
+  upper: Trigram;
+  lower: Trigram;
   binary: string;
   cuo_gua_num: number;
   zong_gua_num: number;
@@ -15,8 +15,27 @@ export interface Hexagram {
   daxiang: string | null;
   xugua: string | null;
   zagua: string | null;
+  plain_language_zh?: string | null;
   authorities?: Record<string, string | null>;
   authorities_en?: Record<string, string | null>;
+  yilin?: Record<string, YilinEntry>;
+}
+
+export interface Trigram {
+  name: string;
+  symbol: string;
+  nature: string;
+  element: string;
+  attribute?: string;
+  family?: string;
+  direction_xiantian?: string;
+  direction_houtian?: string;
+}
+
+export interface YilinEntry {
+  verse?: string | null;
+  note?: string | null;
+  an?: string | null;
 }
 
 const HEXAGRAMS = hexagramData as Hexagram[];
@@ -32,6 +51,39 @@ export function hexagramByNum(num: number): Hexagram | undefined {
 export function hexagramByBinary(binary: string): Hexagram | undefined {
   const num = BINARY_TO_NUM.get(binary);
   return num ? hexagramByNum(num) : undefined;
+}
+
+const DAMAGED_CLASSICAL_TEXT = /\[\s*\]|\uFFFD|[\uE000-\uF8FF]/u;
+
+export function displayableClassicalText(value?: string | null): string | undefined {
+  const text = value?.trim();
+  if (!text || DAMAGED_CLASSICAL_TEXT.test(text)) return undefined;
+  return text;
+}
+
+export function yilinEntry(primary: Hexagram, changing?: Hexagram): YilinEntry | undefined {
+  if (!changing) return undefined;
+  const raw = primary.yilin?.[`之${changing.name}`];
+  const verse = displayableClassicalText(raw?.verse);
+  if (!verse) return undefined;
+  return {
+    verse,
+    note: displayableClassicalText(raw?.note),
+    an: displayableClassicalText(raw?.an),
+  };
+}
+
+export function displayableYilinEntries(primary: Hexagram): Record<string, YilinEntry> | undefined {
+  const entries = Object.entries(primary.yilin ?? {}).flatMap(([key, raw]) => {
+    const verse = displayableClassicalText(raw?.verse);
+    if (!verse) return [];
+    return [[key, {
+      verse,
+      note: displayableClassicalText(raw?.note),
+      an: displayableClassicalText(raw?.an),
+    }] as const];
+  });
+  return entries.length ? Object.fromEntries(entries) : undefined;
 }
 
 export interface CastResult {

@@ -1,6 +1,6 @@
 # 上架步骤（按顺序跑）
 
-总目标：让任何用户在 5 个公共渠道发现 Yarrow，并能一行命令接入。
+总目标：让任何用户在 5 个公共渠道通过统一定位发现 Yarrow，并能一行命令接入：**Ask the I Ching. See your next step. Sources first. Reflection, not prediction.**
 
 | 渠道 | 类型 | 状态 | 命令 |
 | --- | --- | --- | --- |
@@ -21,9 +21,9 @@ git add -A
 git commit -m "Initial public release: Yarrow oracle Worker + MCP + skill + npm bridge"
 gh auth login                                  # 浏览器选 GitHub.com → HTTPS → web
 gh repo create shaozhengkun123/yarrow --public --source=. --push \
-  --description "I-Ching oracle — iOS app + public MCP + Claude/Codex/Hermes skill"
+  --description "Ask the I Ching. See your next step. Source-first I-Ching app + public MCP. Reflection, not prediction."
 gh repo edit shaozhengkun123/yarrow \
-  --homepage "https://yarrow-oracle.shaozhengkun.workers.dev" \
+  --homepage "https://yarrow.supersubject.ai" \
   --add-topic mcp --add-topic iching --add-topic divination \
   --add-topic claude --add-topic codex --add-topic agent-skills
 ```
@@ -77,7 +77,7 @@ Worker 已挂 `/.well-known/mcp/server-card.json`，Smithery 扫描不会被 Bot
 
 ```bash
 npx -y @smithery/cli mcp publish \
-  "https://yarrow-oracle.shaozhengkun.workers.dev/mcp" \
+  "https://yarrow.supersubject.ai/mcp" \
   -n "@shaozhengkun/yarrow"
 ```
 
@@ -96,7 +96,7 @@ npx -y @smithery/cli mcp publish \
 在 README 找 "Community Servers" 大类下合适的子分类（可能是 Tools / Knowledge / Productivity），追加一行：
 
 ```markdown
-- [@shaozhengkun/yarrow](https://github.com/shaozhengkun123/yarrow) — An I-Ching oracle. Cast hexagrams, look up classical sources, get a Wilhelm/Baynes-style reflection. Bilingual (en/zh). Hosted HTTP MCP + iOS app.
+- [@shaozhengkun/yarrow](https://github.com/shaozhengkun123/yarrow) — Ask the I Ching. See your next step. Cast a hexagram, read the classical sources, then request an optional source-grounded reflection. Sources first. Reflection, not prediction. Hosted HTTP MCP + iOS app; oracle/divination keywords and the `divine` tool remain for compatibility.
 ```
 
 ```bash
@@ -104,8 +104,8 @@ gh repo fork punkpeye/awesome-mcp-servers --clone
 cd awesome-mcp-servers
 git checkout -b add-yarrow
 # 编辑 README.md
-git commit -am "Add Yarrow I-Ching oracle (hosted HTTP MCP)"
-gh pr create --title "Add Yarrow I-Ching oracle" --body-file ../yarrow-worker/submissions/awesome_pr.md
+git commit -am "Add Yarrow source-first I-Ching MCP"
+gh pr create --title "Add Yarrow — Ask the I Ching. See your next step." --body-file ../yarrow-worker/submissions/awesome_pr.md
 ```
 
 ### b) [JAW9C/awesome-remote-mcp-servers](https://github.com/JAW9C/awesome-remote-mcp-servers)
@@ -130,7 +130,7 @@ curl -s 'https://registry.modelcontextprotocol.io/v0/servers?search=yarrow' | jq
 curl -s -o /dev/null -w "%{http_code}\n" https://smithery.ai/server/@shaozhengkun/yarrow
 
 # 5. 落地页可访问
-curl -sI https://yarrow-oracle.shaozhengkun.workers.dev | head -1
+curl -sI https://yarrow.supersubject.ai | head -1
 ```
 
 5 个 200 表示全套贯通。

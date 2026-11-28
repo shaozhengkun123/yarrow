@@ -4,13 +4,27 @@
 import {
   castHexagram,
   compactHexagram,
+  displayableYilinEntries,
   hexagramByNum,
+  yilinEntry,
   type Hexagram,
 } from "./hexagram";
+import { detectClientKind, trackUsage } from "./usage";
+import {
+  DIVINE_LOCALES,
+  ReflectionRequestError,
+  normalizeDivineLocale,
+  reflectionPublicError,
+  requestReflection,
+} from "./reflection";
+import { TAROT_SOURCE, castTarot } from "./tarot";
+import { requestTarotReflection } from "./tarot_reflection";
+import { requestTwoLensesReflection } from "./twin_reflection";
 
 export interface McpEnv {
   PROXY_URL: string;
   PROXY_KEY: string;
+  USAGE_READ_KEY?: string;
   MODEL: string;
   DAILY_LIMIT: string;
   QUOTA: KVNamespace;
@@ -24,13 +38,6 @@ interface JsonRpcReq {
 }
 
 const PROTOCOL_VERSION = "2025-03-26";
-
-const SYSTEM_PROMPT = `You are an I-Ching reading companion in the tradition of Wilhelm/Baynes and Jung's foreword to the Book of Changes.
-You speak with the depth of a classical scholar and the warmth of a thoughtful friend.
-You ground every interpretation in the classical sources provided in the user message — cite them as footnotes (e.g. "(Yang Tian Cai, 题解)" or "(Zhu Xi)").
-Never claim to predict the future. Frame the reading as a mirror for the consultant's own situation and reflection.
-Do not provide medical, legal, or financial advice. If the user asks for those, gently redirect to professional help.
-Output Markdown. Use short paragraphs. Use the consultant's locale.`;
 
 const TOOLS = [
   {
@@ -62,7 +69,7 @@ const TOOLS = [
   {
     name: "lookup_hexagram",
     description:
-      "Return the full classical sources for a hexagram by its number (1–64): judgment (卦辞), image (大象), Tuan commentary, Zhu Xi 周易本义, Yang Tian Cai modern explanation, plain-language 白话, and historical anecdote — in both Chinese and English.",
+      "Return the full classical sources for a hexagram by its number (1–64): judgment (卦辞), image (大象), Tuan commentary, Zhu Xi 周易本义, Yang Tian Cai modern explanation, Yarrow's separately labelled Chinese reading aid, and historical anecdote — with available Chinese and English source material.",
     inputSchema: {
       type: "object",
       properties: {
@@ -87,15 +94,57 @@ const TOOLS = [
     },
   },
   {
+    name: "lookup_yilin",
+    description:
+      "Look up the 焦氏易林 verse for a primary hexagram changing into another hexagram. This is a local classical-source lookup, not an AI reading.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        primary_number: {
+          type: "integer",
+          minimum: 1,
+          maximum: 64,
+          description: "Primary hexagram number 1-64.",
+        },
+        changing_number: {
+          type: "integer",
+          minimum: 1,
+          maximum: 64,
+          description: "Changing hexagram number 1-64.",
+        },
+      },
+      required: ["primary_number", "changing_number"],
+    },
+  },
+  {
+    name: "cast_tarot",
+    description:
+      "Draw one upright Major Arcana card for reflection. Uses a deterministic one-card Waite-Smith Major Arcana method and returns a selected source excerpt from Arthur Edward Waite's public-domain 1910/1922 text. Pass `seed` to reproduce the same draw.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        question: {
+          type: "string",
+          description: "The question being reflected on (not used to influence the draw).",
+        },
+        seed: {
+          type: ["string", "number"],
+          description: "Optional deterministic draw seed.",
+        },
+      },
+      required: [],
+    },
+  },
+  {
     name: "divine",
     description:
-      "Full I-Ching consultation pipeline: cast a hexagram for the question, look up the classical sources, and produce a thoughtful reading via Claude. Daily quota: 30 readings per device_id (or per anonymous IP if no device_id is supplied).",
+      "Ask the I Ching. See your next step. Cast a hexagram, show the classical sources first, then offer a thoughtful reflection grounded in those sources. Sources first. Reflection, not prediction. The divine name remains stable for oracle/divination client compatibility. Supports English, Chinese, Japanese, Korean, Spanish, French, German, Portuguese, Italian, Russian, Arabic, Hindi, Indonesian, and English+Chinese bilingual output. Daily quota: 30 completed readings per device_id (or per anonymous IP if no device_id is supplied); timeout, provider failure, incomplete response, and cancellation do not consume it.",
     inputSchema: {
       type: "object",
       properties: {
         question: { type: "string", description: "The question to consult on." },
         method: { type: "string", enum: ["coins", "yarrow", "random"], default: "coins" },
-        locale: { type: "string", enum: ["en", "zh"], default: "en" },
+        locale: { type: "string", enum: DIVINE_LOCALES, default: "en" },
         device_id: {
           type: "string",
           description: "Optional opaque identifier for quota tracking. If omitted, IP-derived.",
@@ -105,7 +154,82 @@ const TOOLS = [
       required: ["question"],
     },
   },
+  {
+    name: "tarot_reading",
+    description:
+      "Ask one real question through a single upright Waite-Smith Major Arcana card. Returns a direct calibrated answer first, the named card and bound Arthur Edward Waite 1910 source excerpt, a practical reality check, and one observable next step. No reversals, astrology, redraw loop, or guaranteed prediction. Daily quota is shared with completed divine and Two Lenses readings.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        question: { type: "string", description: "The real question to reflect on." },
+        locale: { type: "string", enum: DIVINE_LOCALES, default: "en" },
+        device_id: {
+          type: "string",
+          description: "Optional opaque identifier for quota tracking. If omitted, IP-derived.",
+        },
+        seed: { type: ["string", "number"], description: "Deterministic Tarot draw seed." },
+      },
+      required: ["question"],
+    },
+  },
+  {
+    name: "two_lenses",
+    description:
+      "Bring one real question to two independent symbolic traditions: a source-first I-Ching cast and one upright Waite-Smith Major Arcana card. Returns a clear calibrated answer first, then five grounded sections covering the I Ching lens, Tarot lens, shared themes, different emphasis, and next step. Direction without guaranteed prediction or mutual-confirmation claims. Daily quota is shared with completed divine readings.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        question: { type: "string", description: "The same real question for both lenses." },
+        method: { type: "string", enum: ["coins", "yarrow", "random"], default: "coins" },
+        locale: { type: "string", enum: DIVINE_LOCALES, default: "en" },
+        device_id: {
+          type: "string",
+          description: "Optional opaque identifier for quota tracking. If omitted, IP-derived.",
+        },
+        iching_seed: { type: ["string", "number"], description: "Deterministic I-Ching cast seed." },
+        tarot_seed: { type: ["string", "number"], description: "Deterministic Tarot draw seed." },
+      },
+      required: ["question"],
+    },
+  },
 ];
+
+interface QuotaResult {
+  ok: boolean;
+  used: number;
+  limit: number;
+  degraded?: boolean;
+}
+
+interface QuotaCheck {
+  ok: boolean;
+  key: string;
+  current: number;
+  limit: number;
+  degraded?: boolean;
+}
+
+interface McpToolPublicError {
+  error: string;
+  retryable: boolean;
+  used?: number;
+  limit?: number;
+  upstream_status?: number;
+}
+
+class McpToolError extends Error {
+  readonly payload: McpToolPublicError;
+
+  constructor(payload: McpToolPublicError) {
+    super(payload.error);
+    this.name = "McpToolError";
+    this.payload = payload;
+  }
+}
+
+function safeErrorName(error: unknown): string {
+  return error instanceof Error ? error.name : "UnknownError";
+}
 
 function utcDayKey(scope: string, id: string): string {
   const d = new Date();
@@ -115,17 +239,42 @@ function utcDayKey(scope: string, id: string): string {
   return `${scope}:${id}:${yyyy}${mm}${dd}`;
 }
 
-async function checkQuota(
+function quotaSnapshot(check: QuotaCheck): QuotaResult {
+  return {
+    ok: check.ok,
+    used: check.current,
+    limit: check.limit,
+    degraded: check.degraded,
+  };
+}
+
+async function precheckQuota(
   env: McpEnv,
   scope: string,
   id: string,
-): Promise<{ ok: boolean; used: number; limit: number }> {
+): Promise<QuotaCheck> {
   const limit = parseInt(env.DAILY_LIMIT, 10) || 30;
   const key = utcDayKey(scope, id);
-  const current = parseInt((await env.QUOTA.get(key)) ?? "0", 10);
-  if (current >= limit) return { ok: false, used: current, limit };
-  await env.QUOTA.put(key, String(current + 1), { expirationTtl: 60 * 60 * 36 });
-  return { ok: true, used: current + 1, limit };
+  let current = 0;
+  try {
+    current = parseInt((await env.QUOTA.get(key)) ?? "0", 10);
+  } catch (error) {
+    console.log(JSON.stringify({ level: "warn", event: "mcp_quota_read_failed", error_name: safeErrorName(error) }));
+    return { ok: true, key, current: 0, limit, degraded: true };
+  }
+  return { ok: current < limit, key, current, limit };
+}
+
+async function commitQuota(env: McpEnv, check: QuotaCheck): Promise<QuotaResult> {
+  if (check.degraded) return quotaSnapshot(check);
+  const used = check.current + 1;
+  try {
+    await env.QUOTA.put(check.key, String(used), { expirationTtl: 60 * 60 * 36 });
+  } catch (error) {
+    console.log(JSON.stringify({ level: "warn", event: "mcp_quota_write_failed", error_name: safeErrorName(error) }));
+    return { ok: true, used: check.current, limit: check.limit, degraded: true };
+  }
+  return { ok: true, used, limit: check.limit };
 }
 
 function pickAuthorityText(
@@ -145,75 +294,68 @@ function pickAuthorityText(
   return merged;
 }
 
-function buildDivinePrompt(args: {
-  question: string;
-  hexagram: Hexagram;
-  moving: number[];
-  changing?: Hexagram;
-  locale: "en" | "zh";
-}): string {
-  const { question, hexagram, moving, changing, locale } = args;
-  const isEn = locale === "en";
-  const a = (isEn ? hexagram.authorities_en : hexagram.authorities) ?? {};
-  const fmt = (label: string, text: string | null | undefined) =>
-    text ? `### ${label}\n${text}\n` : "";
+const CANONICAL_ENGLISH_NAMES: Record<number, { pinyin: string; title: string }> = {
+  1: { pinyin: "Qian", title: "The Creative" }, 2: { pinyin: "Kun", title: "The Receptive" },
+  3: { pinyin: "Zhun", title: "Difficulty at the Beginning" }, 4: { pinyin: "Meng", title: "Youthful Folly" },
+  5: { pinyin: "Xu", title: "Waiting" }, 6: { pinyin: "Song", title: "Conflict" },
+  7: { pinyin: "Shi", title: "The Army" }, 8: { pinyin: "Bi", title: "Holding Together" },
+  9: { pinyin: "Xiao Xu", title: "Small Taming" }, 10: { pinyin: "Lu", title: "Treading" },
+  11: { pinyin: "Tai", title: "Peace" }, 12: { pinyin: "Pi", title: "Standstill" },
+  13: { pinyin: "Tong Ren", title: "Fellowship" }, 14: { pinyin: "Da You", title: "Great Possession" },
+  15: { pinyin: "Qian", title: "Modesty" }, 16: { pinyin: "Yu", title: "Enthusiasm" },
+  17: { pinyin: "Sui", title: "Following" }, 18: { pinyin: "Gu", title: "Work on the Decayed" },
+  19: { pinyin: "Lin", title: "Approach" }, 20: { pinyin: "Guan", title: "Contemplation" },
+  21: { pinyin: "Shi He", title: "Biting Through" }, 22: { pinyin: "Bi", title: "Grace" },
+  23: { pinyin: "Bo", title: "Splitting Apart" }, 24: { pinyin: "Fu", title: "Return" },
+  25: { pinyin: "Wu Wang", title: "Innocence" }, 26: { pinyin: "Da Xu", title: "Great Taming" },
+  27: { pinyin: "Yi", title: "Nourishment" }, 28: { pinyin: "Da Guo", title: "Great Exceeding" },
+  29: { pinyin: "Kan", title: "The Abysmal Water" }, 30: { pinyin: "Li", title: "The Clinging Fire" },
+  31: { pinyin: "Xian", title: "Influence" }, 32: { pinyin: "Heng", title: "Duration" },
+  33: { pinyin: "Dun", title: "Retreat" }, 34: { pinyin: "Da Zhuang", title: "Great Power" },
+  35: { pinyin: "Jin", title: "Progress" }, 36: { pinyin: "Ming Yi", title: "Darkening of the Light" },
+  37: { pinyin: "Jia Ren", title: "The Family" }, 38: { pinyin: "Kui", title: "Opposition" },
+  39: { pinyin: "Jian", title: "Obstruction" }, 40: { pinyin: "Jie", title: "Deliverance" },
+  41: { pinyin: "Sun", title: "Decrease" }, 42: { pinyin: "Yi", title: "Increase" },
+  43: { pinyin: "Guai", title: "Breakthrough" }, 44: { pinyin: "Gou", title: "Coming to Meet" },
+  45: { pinyin: "Cui", title: "Gathering Together" }, 46: { pinyin: "Sheng", title: "Pushing Upward" },
+  47: { pinyin: "Kun", title: "Oppression" }, 48: { pinyin: "Jing", title: "The Well" },
+  49: { pinyin: "Ge", title: "Revolution" }, 50: { pinyin: "Ding", title: "The Cauldron" },
+  51: { pinyin: "Zhen", title: "The Arousing Thunder" }, 52: { pinyin: "Gen", title: "Keeping Still Mountain" },
+  53: { pinyin: "Jian", title: "Gradual Progress" }, 54: { pinyin: "Gui Mei", title: "The Marrying Maiden" },
+  55: { pinyin: "Feng", title: "Abundance" }, 56: { pinyin: "Lu", title: "The Wanderer" },
+  57: { pinyin: "Xun", title: "The Gentle Wind" }, 58: { pinyin: "Dui", title: "The Joyous Lake" },
+  59: { pinyin: "Huan", title: "Dispersion" }, 60: { pinyin: "Jie", title: "Limitation" },
+  61: { pinyin: "Zhong Fu", title: "Inner Truth" }, 62: { pinyin: "Xiao Guo", title: "Small Exceeding" },
+  63: { pinyin: "Ji Ji", title: "After Completion" }, 64: { pinyin: "Wei Ji", title: "Before Completion" },
+};
 
-  const sources = [
-    fmt("Judgment (Yang Tian Cai 卦辞译文)", a.yangtiancai_yiwen),
-    fmt("Overview (Yang Tian Cai 题解)", a.yangtiancai_tijie),
-    fmt("Commentary (Yang Tian Cai 评析)", a.yangtiancai_pingxi),
-    fmt("Plain-language note (白话题解)", a.baihua_note),
-    fmt("Historical anecdote (断易天机)", a.duanyi_story),
-    hexagram.authorities?.zhuxi_note
-      ? `### Zhu Xi commentary (周易本义)\n${hexagram.authorities.zhuxi_note}\n`
-      : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
-
-  return [
-    `# Consultation`,
-    `Question: ${question}`,
-    `Primary hexagram: ${hexagram.num}. ${hexagram.name} (${hexagram.unicode})`,
-    changing ? `Changing into: ${changing.num}. ${changing.name} (${changing.unicode})` : "",
-    moving.length ? `Moving line(s): ${moving.join(", ")} (counted from bottom)` : "No moving lines.",
-    "",
-    "## Classical sources",
-    sources,
-    "",
-    "## Task",
-    "Give a thoughtful reading in 4 short sections:",
-    "1. **Situation** — what the primary hexagram suggests.",
-    "2. **Dynamic** — what the moving line(s) and changing hexagram point to (skip if none).",
-    "3. **Counsel** — concrete reflection-prompts (not advice).",
-    "4. **A line worth holding** — one resonant phrase from the classical sources, cited.",
-    "",
-    isEn ? "Respond in English." : "用中文回答。",
-  ]
-    .filter(Boolean)
-    .join("\n");
+function sourcePreviewEnglish(h: Hexagram): string | null {
+  const text = h.authorities_en?.yangtiancai_yiwen ?? h.authorities_en?.baihua_note ?? null;
+  if (!text) return null;
+  const canonical = CANONICAL_ENGLISH_NAMES[h.num];
+  const preview = text.split(/\n\s*\n/).slice(0, 2).join("\n\n").slice(0, 1800);
+  if (!canonical) return preview;
+  const legacyTitle = preview.match(/^([^\n.]+)\s*\(([^)]+)\)/);
+  if (legacyTitle?.[2].trim().toLowerCase() === canonical.title.toLowerCase()) {
+    return preview.replace(legacyTitle[0], `${canonical.title} (${canonical.pinyin})`);
+  }
+  return preview;
 }
 
-async function callLlm(env: McpEnv, prompt: string): Promise<string> {
-  const r = await fetch(env.PROXY_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${env.PROXY_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: env.MODEL,
-      messages: [
-        { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: prompt },
-      ],
-      max_tokens: 2000,
-      stream: false,
-    }),
-  });
-  if (!r.ok) throw new Error(`LLM upstream ${r.status}: ${await r.text()}`);
-  const data: any = await r.json();
-  return data?.choices?.[0]?.message?.content ?? "";
+function plainLanguageExcerpt(
+  h: Hexagram,
+  locale: "zh" | "en",
+  maxCharacters = 280,
+): string | null {
+  const text = locale === "zh"
+    ? h.plain_language_zh
+    : h.authorities_en?.yangtiancai_yiwen;
+  if (!text) return null;
+  const cleaned = text.replace(/\s+/g, " ").trim();
+  if (!cleaned) return null;
+  const characters = Array.from(cleaned);
+  if (characters.length <= maxCharacters) return cleaned;
+  return `${characters.slice(0, maxCharacters - 1).join("").trimEnd()}…`;
 }
 
 function rpcError(id: any, code: number, message: string, data?: any) {
@@ -235,17 +377,23 @@ function asTextContent(payload: any) {
   };
 }
 
+interface ToolCallOutcome {
+  payload: any;
+  latencyMs?: number;
+}
+
 async function handleToolCall(
   env: McpEnv,
   clientIp: string,
   name: string,
   args: any,
-): Promise<any> {
+  signal?: AbortSignal,
+): Promise<ToolCallOutcome> {
   if (name === "cast_hexagram") {
     const method = (args?.method as "coins" | "yarrow" | "random") ?? "coins";
     const seed = args?.seed;
     const result = castHexagram(method, seed);
-    return asTextContent({
+    return { payload: asTextContent({
       question: args?.question,
       method: result.method,
       lines: result.lines,
@@ -254,8 +402,23 @@ async function handleToolCall(
         num: result.hexagram.num,
         name: result.hexagram.name,
         unicode: result.hexagram.unicode,
+        english_name: CANONICAL_ENGLISH_NAMES[result.hexagram.num]?.title ?? null,
+        english_pinyin: CANONICAL_ENGLISH_NAMES[result.hexagram.num]?.pinyin ?? null,
         guaci: result.hexagram.guaci,
         daxiang: result.hexagram.daxiang,
+      },
+      source_preview: {
+        english_translation: sourcePreviewEnglish(result.hexagram),
+        original_judgment: result.hexagram.guaci,
+        original_image: result.hexagram.daxiang,
+        plain_language: {
+          zh: plainLanguageExcerpt(result.hexagram, "zh"),
+          en: plainLanguageExcerpt(result.hexagram, "en"),
+          source: {
+            zh: "yarrow_reader_aid",
+            en: "yang_tian_cai_translation",
+          },
+        },
       },
       changing_hexagram: result.changing_hexagram
         ? {
@@ -264,7 +427,8 @@ async function handleToolCall(
             unicode: result.changing_hexagram.unicode,
           }
         : null,
-    });
+      yilin: yilinEntry(result.hexagram, result.changing_hexagram) ?? null,
+    }) };
   }
 
   if (name === "lookup_hexagram") {
@@ -274,36 +438,80 @@ async function handleToolCall(
     }
     const h = hexagramByNum(num);
     if (!h) throw new Error(`hexagram ${num} not found`);
-    if (args?.compact) return asTextContent(compactHexagram(h));
+    if (args?.compact) return { payload: asTextContent(compactHexagram(h)) };
     const locale = (args?.locale as "en" | "zh" | "both") ?? "both";
-    return asTextContent({
+    return { payload: asTextContent({
       ...compactHexagram(h),
       authorities: pickAuthorityText(h, locale),
-    });
+      yilin: displayableYilinEntries(h),
+    }) };
+  }
+
+  if (name === "lookup_yilin") {
+    const primaryNumber = args?.primary_number;
+    const changingNumber = args?.changing_number;
+    if (!Number.isInteger(primaryNumber) || primaryNumber < 1 || primaryNumber > 64) {
+      throw new Error("primary_number must be an integer in [1, 64]");
+    }
+    if (!Number.isInteger(changingNumber) || changingNumber < 1 || changingNumber > 64) {
+      throw new Error("changing_number must be an integer in [1, 64]");
+    }
+    const primary = hexagramByNum(primaryNumber);
+    const changing = hexagramByNum(changingNumber);
+    if (!primary || !changing) throw new Error("hexagram not found");
+    return { payload: asTextContent({
+      primary: compactHexagram(primary),
+      changing: compactHexagram(changing),
+      yilin: yilinEntry(primary, changing) ?? null,
+    }) };
+  }
+
+  if (name === "cast_tarot") {
+    const draw = castTarot(args?.seed);
+    return { payload: asTextContent({
+      question: args?.question,
+      method: draw.method,
+      card: {
+        number: draw.card.number,
+        roman: draw.card.roman,
+        name_en: draw.card.nameEn,
+        name_zh: draw.card.nameZh,
+        source_meaning_en: draw.card.sourceMeaningEn,
+        keywords_zh: draw.card.keywordsZh,
+      },
+      source: TAROT_SOURCE,
+      redraw: false,
+    }) };
   }
 
   if (name === "divine") {
     const question = (args?.question ?? "").toString().trim();
     if (!question) throw new Error("question is required");
     const method = (args?.method as "coins" | "yarrow" | "random") ?? "coins";
-    const locale = (args?.locale as "en" | "zh") ?? "en";
+    const locale = normalizeDivineLocale(args?.locale);
     const deviceId = args?.device_id?.toString();
     const quotaScope = deviceId ? "mcp" : "mcp_ip";
     const quotaId = deviceId ?? clientIp;
-    const quota = await checkQuota(env, quotaScope, quotaId);
-    if (!quota.ok) {
-      throw new Error(`daily_limit reached (${quota.used}/${quota.limit})`);
+    const quotaCheck = await precheckQuota(env, quotaScope, quotaId);
+    if (!quotaCheck.ok) {
+      throw new McpToolError({
+        error: "daily_limit",
+        retryable: false,
+        used: quotaCheck.current,
+        limit: quotaCheck.limit,
+      });
     }
     const cast = castHexagram(method, args?.seed);
-    const prompt = buildDivinePrompt({
+    const reflection = await requestReflection(env, {
+      route: "mcp",
       question,
-      hexagram: cast.hexagram,
+      primaryNumber: cast.hexagram.num,
+      changingNumber: cast.changing_hexagram?.num,
       moving: cast.moving,
-      changing: cast.changing_hexagram,
       locale,
-    });
-    const reading = await callLlm(env, prompt);
-    return asTextContent({
+    }, { signal });
+    const quota = await commitQuota(env, quotaCheck);
+    return { payload: asTextContent({
       question,
       method: cast.method,
       lines: cast.lines,
@@ -320,9 +528,114 @@ async function handleToolCall(
             unicode: cast.changing_hexagram.unicode,
           }
         : null,
-      reading,
-      quota: { used: quota.used, limit: quota.limit },
-    });
+      yilin: yilinEntry(cast.hexagram, cast.changing_hexagram) ?? null,
+      reading: reflection.content,
+      quota: { used: quota.used, limit: quota.limit, degraded: quota.degraded || undefined },
+    }), latencyMs: reflection.totalMs };
+  }
+
+  if (name === "tarot_reading") {
+    const question = (args?.question ?? "").toString().trim();
+    if (!question) throw new Error("question is required");
+    const locale = normalizeDivineLocale(args?.locale);
+    const deviceId = args?.device_id?.toString();
+    const quotaScope = deviceId ? "mcp" : "mcp_ip";
+    const quotaId = deviceId ?? clientIp;
+    const quotaCheck = await precheckQuota(env, quotaScope, quotaId);
+    if (!quotaCheck.ok) {
+      throw new McpToolError({ error: "daily_limit", retryable: false, used: quotaCheck.current, limit: quotaCheck.limit });
+    }
+    const tarot = castTarot(args?.seed);
+    const reflection = await requestTarotReflection(env, {
+      route: "mcp_tarot",
+      question,
+      tarotNumber: tarot.card.number,
+      locale,
+    }, { signal });
+    const quota = await commitQuota(env, quotaCheck);
+    return { payload: asTextContent({
+      question,
+      method: "tarot_one_lens",
+      tarot: {
+        method: tarot.method,
+        card: {
+          number: tarot.card.number,
+          roman: tarot.card.roman,
+          name_en: tarot.card.nameEn,
+          name_zh: tarot.card.nameZh,
+          source_meaning_en: tarot.card.sourceMeaningEn,
+          keywords_zh: tarot.card.keywordsZh,
+        },
+        source: TAROT_SOURCE,
+        redraw: false,
+      },
+      reading: reflection.content,
+      quota: { used: quota.used, limit: quota.limit, degraded: quota.degraded || undefined },
+    }), latencyMs: reflection.totalMs };
+  }
+
+  if (name === "two_lenses") {
+    const question = (args?.question ?? "").toString().trim();
+    if (!question) throw new Error("question is required");
+    const method = (args?.method as "coins" | "yarrow" | "random") ?? "coins";
+    const locale = normalizeDivineLocale(args?.locale);
+    const deviceId = args?.device_id?.toString();
+    const quotaScope = deviceId ? "mcp" : "mcp_ip";
+    const quotaId = deviceId ?? clientIp;
+    const quotaCheck = await precheckQuota(env, quotaScope, quotaId);
+    if (!quotaCheck.ok) {
+      throw new McpToolError({
+        error: "daily_limit",
+        retryable: false,
+        used: quotaCheck.current,
+        limit: quotaCheck.limit,
+      });
+    }
+    const iChing = castHexagram(method, args?.iching_seed);
+    const tarot = castTarot(args?.tarot_seed);
+    const reflection = await requestTwoLensesReflection(env, {
+      route: "mcp_two_lenses",
+      question,
+      primaryNumber: iChing.hexagram.num,
+      changingNumber: iChing.changing_hexagram?.num,
+      moving: iChing.moving,
+      tarotNumber: tarot.card.number,
+      locale,
+    }, { signal });
+    const quota = await commitQuota(env, quotaCheck);
+    return { payload: asTextContent({
+      question,
+      method: "two_lenses",
+      i_ching: {
+        cast_method: iChing.method,
+        lines: iChing.lines,
+        moving: iChing.moving,
+        hexagram: {
+          num: iChing.hexagram.num,
+          name: iChing.hexagram.name,
+          unicode: iChing.hexagram.unicode,
+        },
+        changing_hexagram: iChing.changing_hexagram
+          ? {
+              num: iChing.changing_hexagram.num,
+              name: iChing.changing_hexagram.name,
+              unicode: iChing.changing_hexagram.unicode,
+            }
+          : null,
+      },
+      tarot: {
+        method: tarot.method,
+        card: {
+          number: tarot.card.number,
+          roman: tarot.card.roman,
+          name_en: tarot.card.nameEn,
+          name_zh: tarot.card.nameZh,
+        },
+        source: TAROT_SOURCE,
+      },
+      reading: reflection.content,
+      quota: { used: quota.used, limit: quota.limit, degraded: quota.degraded || undefined },
+    }), latencyMs: reflection.totalMs };
   }
 
   throw new Error(`unknown tool: ${name}`);
@@ -331,7 +644,7 @@ async function handleToolCall(
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, MCP-Protocol-Version",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, MCP-Protocol-Version, X-Yarrow-Client",
   "Access-Control-Max-Age": "86400",
 };
 
@@ -341,19 +654,38 @@ function withCors(r: Response): Response {
   return new Response(r.body, { status: r.status, headers: h });
 }
 
-export async function handleMcp(req: Request, env: McpEnv): Promise<Response> {
+function withNoStore(r: Response): Response {
+  const headers = new Headers(r.headers);
+  headers.set("Cache-Control", "no-store");
+  return new Response(r.body, { status: r.status, headers });
+}
+
+// Best-effort support for a cancellation notification that lands on the same
+// isolate. The production cancellation guarantee comes from the originating
+// HTTP request's signal (enabled in wrangler.toml), not from this in-memory map.
+const activeMcpToolCalls = new Map<string, AbortController>();
+
+function mcpToolCallKey(clientIp: string, source: string, requestId: unknown): string | undefined {
+  if (requestId === undefined || requestId === null) return undefined;
+  return `${clientIp}:${source}:${String(requestId)}`;
+}
+
+export async function handleMcp(req: Request, env: McpEnv, ctx?: ExecutionContext): Promise<Response> {
+  const source = detectClientKind(req, "mcp");
+
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: CORS });
   }
 
   // GET = simple capability probe / discovery
   if (req.method === "GET") {
+    trackUsage(env, ctx, { source, action: "mcp_probe" });
     return withCors(
       Response.json({
         name: "yarrow",
         version: "0.1.0",
         protocol: PROTOCOL_VERSION,
-        description: "I-Ching oracle: cast hexagrams, look up classical sources, ask Claude for a reading.",
+        description: "Choose one lens — the I Ching or one upright Waite-Smith Major Arcana card — or use Two Lenses to view the same question independently through both. Named sources stay separate. Sources first. Reflection, not prediction or confirmation. The yarrow-oracle endpoint, divine tool, and oracle/divination discovery terms remain stable for compatibility.",
         tools: TOOLS.map((t) => ({ name: t.name, description: t.description })),
       }),
     );
@@ -367,9 +699,11 @@ export async function handleMcp(req: Request, env: McpEnv): Promise<Response> {
   try {
     body = (await req.json()) as JsonRpcReq;
   } catch {
+    trackUsage(env, ctx, { source, action: "mcp_rpc", status: "parse_error" });
     return withCors(rpcError(null, -32700, "Parse error"));
   }
   if (body?.jsonrpc !== "2.0" || !body.method) {
+    trackUsage(env, ctx, { source, action: "mcp_rpc", status: "invalid_request" });
     return withCors(rpcError(body?.id ?? null, -32600, "Invalid Request"));
   }
 
@@ -379,6 +713,7 @@ export async function handleMcp(req: Request, env: McpEnv): Promise<Response> {
   try {
     switch (body.method) {
       case "initialize":
+        trackUsage(env, ctx, { source, action: "mcp_initialize" });
         return withCors(
           rpcResult(body.id, {
             protocolVersion: PROTOCOL_VERSION,
@@ -388,36 +723,99 @@ export async function handleMcp(req: Request, env: McpEnv): Promise<Response> {
         );
 
       case "notifications/initialized":
-      case "notifications/cancelled":
+        trackUsage(env, ctx, { source, action: "mcp_notification" });
         return new Response(null, { status: 202, headers: CORS });
 
+      case "notifications/cancelled": {
+        const requestKey = mcpToolCallKey(clientIp, source, body.params?.requestId);
+        const controller = requestKey ? activeMcpToolCalls.get(requestKey) : undefined;
+        if (controller) {
+          controller.abort("mcp_notification_cancelled");
+          activeMcpToolCalls.delete(requestKey!);
+        }
+        trackUsage(env, ctx, {
+          source,
+          action: "mcp_notification",
+          status: controller ? "cancelled" : "not_found",
+        });
+        return new Response(null, { status: 202, headers: CORS });
+      }
+
       case "ping":
+        trackUsage(env, ctx, { source, action: "mcp_ping" });
         return withCors(rpcResult(body.id, {}));
 
       case "tools/list":
+        trackUsage(env, ctx, { source, action: "mcp_tools_list" });
         return withCors(rpcResult(body.id, { tools: TOOLS }));
 
       case "tools/call": {
         const name = body.params?.name;
         const args = body.params?.arguments ?? {};
-        if (!name) return withCors(rpcError(body.id, -32602, "Missing tool name"));
+        if (!name) {
+          trackUsage(env, ctx, { source, action: "mcp_tools_call", status: "invalid_request" });
+          return withCors(rpcError(body.id, -32602, "Missing tool name"));
+        }
+        const requestKey = mcpToolCallKey(clientIp, source, body.id);
+        const controller = new AbortController();
+        const abortFromRequest = (): void => controller.abort(req.signal.reason);
+        if (req.signal.aborted) abortFromRequest();
+        else req.signal.addEventListener("abort", abortFromRequest, { once: true });
+        if (requestKey) {
+          activeMcpToolCalls.get(requestKey)?.abort("mcp_request_replaced");
+          activeMcpToolCalls.set(requestKey, controller);
+        }
         try {
-          const result = await handleToolCall(env, clientIp, name, args);
-          return withCors(rpcResult(body.id, result));
+          const outcome = await handleToolCall(env, clientIp, name, args, controller.signal);
+          trackUsage(env, ctx, {
+            source,
+            action: `mcp_tool_${name}`,
+            latencyMs: outcome.latencyMs,
+            subject:
+              name === "divine" || name === "tarot_reading" || name === "two_lenses"
+                ? { scope: "divine", id: args?.device_id?.toString() ?? clientIp }
+                : undefined,
+          });
+          const response = rpcResult(body.id, outcome.payload);
+          return withCors(name === "divine" || name === "tarot_reading" || name === "two_lenses" ? withNoStore(response) : response);
         } catch (e: any) {
-          return withCors(
-            rpcResult(body.id, {
+          const reflectionError = e instanceof ReflectionRequestError ? e : undefined;
+          const toolError = e instanceof McpToolError ? e : undefined;
+          const publicError = reflectionError
+            ? reflectionPublicError(reflectionError)
+            : toolError?.payload;
+          const message = publicError ? JSON.stringify(publicError) : e?.message ?? String(e);
+          trackUsage(env, ctx, {
+            source,
+            action: `mcp_tool_${name}`,
+            status: publicError?.error === "daily_limit"
+              ? "daily_limit"
+              : publicError?.error === "request_cancelled"
+                ? "cancelled"
+              : reflectionError
+                ? "upstream_error"
+                : "error",
+          });
+          const response = rpcResult(body.id, {
               isError: true,
-              content: [{ type: "text", text: e?.message ?? String(e) }],
-            }),
-          );
+              content: [{ type: "text", text: message }],
+              ...(publicError ? { structuredContent: publicError } : {}),
+            });
+          return withCors(name === "divine" || name === "tarot_reading" || name === "two_lenses" ? withNoStore(response) : response);
+        } finally {
+          req.signal.removeEventListener("abort", abortFromRequest);
+          if (requestKey && activeMcpToolCalls.get(requestKey) === controller) {
+            activeMcpToolCalls.delete(requestKey);
+          }
         }
       }
 
       default:
+        trackUsage(env, ctx, { source, action: "mcp_rpc", status: "method_not_found" });
         return withCors(rpcError(body.id, -32601, `Method not found: ${body.method}`));
     }
   } catch (e: any) {
+    trackUsage(env, ctx, { source, action: "mcp_rpc", status: "internal_error" });
     return withCors(rpcError(body.id ?? null, -32603, "Internal error", e?.message));
   }
 }

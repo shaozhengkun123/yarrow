@@ -1,12 +1,19 @@
-# Yarrow — An I-Ching oracle for the agent era
+# Yarrow — Ask the I Ching. See your next step.
 
 [![App Store](https://img.shields.io/badge/App%20Store-iOS-black?logo=apple)](https://apps.apple.com/app/id6773156209)
-[![MCP](https://img.shields.io/badge/MCP-2025--03--26-blueviolet)](https://yarrow-oracle.shaozhengkun.workers.dev/mcp)
+[![MCP](https://img.shields.io/badge/MCP-2025--03--26-blueviolet)](https://yarrow.supersubject.ai/mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Yarrow lets you (and your agents) consult the *Book of Changes* — cast a hexagram, read the classical sources, and get a Wilhelm/Baynes-style reflection. Offline-first iOS app, plus a public MCP server so any LLM agent can reach the same oracle.
+Yarrow is a source-first I-Ching (*Book of Changes* / 周易 / 易经) reflection service. Cast a hexagram, read the classical sources, and then use an optional reflection grounded in those sources. The offline-first iOS app and public Worker/MCP backend share that same path.
 
-> *"The I-Ching does not predict; it mirrors. The question you bring decides the reading."*
+> **Sources first. Reflection, not prediction.**
+
+The public endpoint keeps the `yarrow-oracle` name and the `divine` tool for existing clients; `oracle` and `divination` remain discovery keywords for compatibility.
+
+## Project map
+
+This repository is the Worker/MCP/backend part of the broader local Yarrow product.
+The cross-platform project map lives at `/Users/szk/Projects/Playground/YARROW_PROJECT.md`.
 
 ## What's in this repo
 
@@ -15,7 +22,7 @@ Yarrow lets you (and your agents) consult the *Book of Changes* — cast a hexag
 | `src/` | Cloudflare Workers source — public MCP endpoint + iOS app proxy |
 | `src/data_hexagrams.json` | 64 hexagrams with bilingual classical sources (杨天才 / 朱熹 / 断易天机 / 白话题解) |
 | `src/hexagram.ts` | Deterministic casting (coins / yarrow stalks / random), seeded by FNV-1a + mulberry32 |
-| `src/mcp.ts` | MCP JSON-RPC 2.0 handler (3 tools, 30 readings/day per anonymous caller) |
+| `src/mcp.ts` | MCP JSON-RPC 2.0 handler (4 tools, 30 readings/day per anonymous caller) |
 | `.claude-plugin/marketplace.json` | Claude Code / Codex plugin marketplace manifest |
 | `skills/yarrow/SKILL.md` | The Yarrow skill — pluggable into any Claude Code or Codex install |
 | `npm/yarrow-mcp/` | `@shaozhengkun/yarrow-mcp` — stdio bridge for clients that don't speak HTTP MCP |
@@ -28,7 +35,7 @@ The iOS source lives separately at [`yarrow-ios`](https://github.com/shaozhengku
 
 ### 📱 iOS app
 
-[**Download on the App Store →**](https://apps.apple.com/app/id6773156209) · $4.99 · iOS 17+ · no tracking, no account.
+[**Download on the App Store →**](https://apps.apple.com/app/id6773156209) · $4.99 · iOS 17+ · no personal tracking, no account.
 
 All 64 hexagrams and their classical commentary ship in the app; AI reading is optional and runs through this Worker.
 
@@ -46,7 +53,7 @@ claude plugin install yarrow
 ```json
 {
   "mcpServers": {
-    "yarrow": { "url": "https://yarrow-oracle.shaozhengkun.workers.dev/mcp" }
+    "yarrow": { "url": "https://yarrow.supersubject.ai/mcp" }
   }
 }
 ```
@@ -62,7 +69,7 @@ Or pin it in your client's config — see [INTEGRATIONS.md](INTEGRATIONS.md) for
 **Anyone with `curl`** —
 
 ```bash
-curl -s -X POST https://yarrow-oracle.shaozhengkun.workers.dev/mcp \
+curl -s -X POST https://yarrow.supersubject.ai/mcp \
   -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{
     "name":"divine",
@@ -76,7 +83,8 @@ curl -s -X POST https://yarrow-oracle.shaozhengkun.workers.dev/mcp \
 | --- | --- |
 | `cast_hexagram` | Toss the coins / cast the stalks. Returns primary hexagram + moving lines + changing hexagram, all metadata. Deterministic if you pass `seed`. |
 | `lookup_hexagram` | Get a hexagram's classical text — Wilhelm-style header, judgment, image, and 杨天才 / 朱熹 / 断易天机 / 白话 commentaries. |
-| `divine` | One-shot reading: casts, looks up, and generates a Wilhelm/Baynes-style reflection grounded in the sources. 30/day per anonymous caller. |
+| `lookup_yilin` | Look up the 焦氏易林 verse for a primary hexagram changing into another hexagram; local source lookup, no AI call. |
+| `divine` | Source-first consultation: casts, shows the classical sources, then offers an optional Wilhelm/Baynes-style reflection grounded in them. Reflection, not prediction. 30/day per anonymous caller. |
 
 ## Self-hosting
 
@@ -97,7 +105,7 @@ Your endpoint will be `https://yarrow-oracle.<your-subdomain>.workers.dev`.
 
 ## Boundaries
 
-Yarrow is **for reflection, not prediction**. The system prompt baked into the Worker refuses:
+Yarrow follows one boundary everywhere: **Sources first. Reflection, not prediction.** The system prompt baked into the Worker refuses:
 
 - fortune-telling / specific future predictions
 - medical, legal, or financial advice

@@ -1,7 +1,7 @@
 {
   "name": "@shaozhengkun/yarrow-mcp",
   "version": "0.1.0",
-  "description": "Stdio MCP bridge to the Yarrow I-Ching oracle (https://yarrow-oracle.shaozhengkun.workers.dev/mcp). Lets Codex, Hermes, older Claude Desktop, and any stdio-only MCP client consult the I-Ching without thinking about HTTP.",
+  "description": "Ask the I Ching. See your next step. Stdio MCP bridge to Yarrow's source-first reflection server (https://yarrow.supersubject.ai/mcp). Sources first. Reflection, not prediction. Oracle and divination remain compatibility keywords.",
   "bin": {
     "yarrow-mcp": "bin/yarrow-mcp.js"
   },
@@ -26,6 +26,7 @@
     "divination",
     "hexagram",
     "oracle",
+    "reflection",
     "stdio"
   ],
   "author": "Zhengkun Shao",

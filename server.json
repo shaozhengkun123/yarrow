@@ -1,21 +1,21 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.shaozhengkun123/yarrow",
-  "description": "I-Ching (周易) oracle: cast a hexagram, read classical commentary, get a reflection. Bilingual.",
+  "description": "Ask the I Ching. See your next step. Sources first. Reflection, not prediction.",
   "repository": {
     "url": "https://github.com/shaozhengkun123/yarrow",
     "source": "github"
   },
-  "version": "0.1.0",
+  "version": "0.1.1",
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://yarrow-oracle.shaozhengkun.workers.dev/mcp"
+      "url": "https://yarrow.supersubject.ai/mcp"
     }
   ],
   "_meta": {
     "io.github.shaozhengkun123/yarrow": {
-      "homepage": "https://yarrow-oracle.shaozhengkun.workers.dev",
+      "homepage": "https://yarrow.supersubject.ai",
       "iosApp": "https://apps.apple.com/app/id6773156209",
       "license": "MIT",
       "tags": [

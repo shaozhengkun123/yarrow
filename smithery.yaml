@@ -3,7 +3,7 @@
 # directory entry pointing to the public URL. No build / no container.
 #
 # Publish via:
-#   npx -y @smithery/cli mcp publish "https://yarrow-oracle.shaozhengkun.workers.dev/mcp" \
+#   npx -y @smithery/cli mcp publish "https://yarrow.supersubject.ai/mcp" \
 #     -n "@shaozhengkun/yarrow"
 
 startCommand:
@@ -12,13 +12,16 @@ startCommand:
 
 metadata:
   name: "@shaozhengkun/yarrow"
-  displayName: "Yarrow — I-Ching Oracle"
+  displayName: "Yarrow — Ask the I Ching. See your next step."
   description: >
-    Consult the I-Ching (Book of Changes / 周易). Cast hexagrams, look up the
-    classical sources (杨天才, 朱熹《周易本义》, 断易天机, 白话题解), and get a
-    Wilhelm/Baynes-style reflection. Bilingual (en/zh). For reflection, not
-    prediction. 30 readings per UTC day per anonymous caller.
-  homepage: "https://yarrow-oracle.shaozhengkun.workers.dev"
+    Ask the I Ching. See your next step. Cast a hexagram, read the classical
+    sources (杨天才, 朱熹《周易本义》, 断易天机, 白话题解), then request an
+    optional source-grounded reflection.
+    Sources first. Reflection, not prediction. The yarrow-oracle endpoint and
+    divine tool remain stable for clients; oracle and divination remain search
+    keywords for compatibility.
+    30 readings per UTC day per anonymous caller.
+  homepage: "https://yarrow.supersubject.ai"
   repository: "https://github.com/shaozhengkun123/yarrow"
   license: "MIT"
   keywords:
