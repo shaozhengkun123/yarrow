@@ -8,8 +8,10 @@
  *   POST /api/divine/stream streaming SSE pass-through (used by iOS app)
  *   POST /mcp               MCP JSON-RPC 2.0 endpoint
  *   GET  /mcp               MCP capability probe
+ *   GET  /server.json       MCP 注册表格式的服务元数据
  */
 
+import SERVER_MANIFEST from "../server.json";
 import { handleMcp } from "./mcp";
 import { handleServerCard } from "./server_card";
 import { LANDING_PAGE_HTML } from "./landing";
@@ -445,6 +447,12 @@ export default {
       });
     }
     if (url.pathname === "/mcp") return handleMcp(req, env, ctx);
+    if (req.method === "GET" && url.pathname === "/server.json") {
+      // MCP 注册表格式元数据；目录平台按这个文件抓名称与接入方式。
+      return new Response(JSON.stringify(SERVER_MANIFEST, null, 2), {
+        headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=3600" },
+      });
+    }
     if (url.pathname === "/.well-known/mcp/server-card.json") {
       trackUsage(env, ctx, {
         source: detectClientKind(req, "mcp"),
