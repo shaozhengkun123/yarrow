@@ -3,6 +3,7 @@
 [![App Store](https://img.shields.io/badge/App%20Store-iOS-black?logo=apple)](https://apps.apple.com/app/id6773156209)
 [![MCP](https://img.shields.io/badge/MCP-2025--03--26-blueviolet)](https://contivo-oracle.supersubject.ai/mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Listed on AllMCPs](https://allmcps.com/api/badge/yarrow?style=shield)](https://allmcps.com/mcp/yarrow)
 
 Contivo 占卜师 is a source-first I-Ching (*Book of Changes* / 周易 / 易经) reflection service. Cast a hexagram, read the classical sources, and then use an optional reflection grounded in those sources. The offline-first iOS app and public Worker/MCP backend share that same path.
 
